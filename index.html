@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f4c81" />
+  <meta name="description" content="Control de mantenimiento, reparaciones, repuestos y combustible de vehículos." />
+  <title>Resumen — Control Vehicular</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./assets/vehicles/sedan.svg" />
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <script src="./assets/vendor/chart.umd.min.js" defer></script>
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+  <div id="pwa-banners" aria-live="polite"></div>
+
+  <header class="app-header" role="banner">
+    <div class="header-inner">
+      <a href="#dashboard" class="brand" aria-label="Ir al Resumen">
+        <span class="brand-mark" aria-hidden="true">🚗</span>
+        <span class="brand-title">Control Vehicular</span>
+      </a>
+
+      <button
+        type="button"
+        id="nav-toggle"
+        class="nav-toggle"
+        aria-expanded="false"
+        aria-controls="main-nav"
+        aria-label="Abrir o cerrar menú de navegación"
+      >
+        ☰
+      </button>
+
+      <nav id="main-nav" class="main-nav" aria-label="Navegación principal">
+        <a href="#dashboard" data-route="dashboard" class="nav-link">Resumen</a>
+        <a href="#vehicles" data-route="vehicles" class="nav-link">Vehículos</a>
+        <a href="#services" data-route="services" class="nav-link">Servicios</a>
+        <a href="#parts" data-route="parts" class="nav-link">Repuestos</a>
+        <a href="#fuel" data-route="fuel" class="nav-link">Combustible</a>
+        <a href="#history" data-route="history" class="nav-link">Historial</a>
+        <a href="#settings" data-route="settings" class="nav-link">Ajustes</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="app-main" class="app-main" tabindex="-1">
+    <div id="view-container" class="view-container"></div>
+  </main>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
