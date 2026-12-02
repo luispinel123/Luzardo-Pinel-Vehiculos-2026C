@@ -1,0 +1,25 @@
+{
+  "name": "Control de Mantenimiento Vehicular",
+  "short_name": "Control Vehicular",
+  "description": "SPA local para gestión de vehículos, servicios, repuestos, combustible y gastos.",
+  "start_url": "./#dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#0f4c81",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./assets/vehicles/sedan.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/vehicles/suv.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
