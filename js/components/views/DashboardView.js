@@ -24,6 +24,8 @@ export class DashboardView {
     this.container = container;
     this.data = null;
     this.filters = null;
+    this.searchText = '';
+    this.bodySlot = null;
     this.chartCards = [];
     this.subComponent = null;
     this.destroyed = false;
@@ -32,6 +34,7 @@ export class DashboardView {
   async mount() {
     this.prefs = Repository.getPreferences();
     this.filters = Repository.getDashboardFilters();
+    this.searchText = '';
     clearNode(this.container);
     this.container.appendChild(new LoadingState('Cargando resumen...').render());
     await this.loadAndRender();
@@ -41,7 +44,7 @@ export class DashboardView {
     try {
       this.data = await Repository.loadAllData();
       if (this.destroyed) return;
-      this.renderDashboard();
+      this.renderView();
     } catch (err) {
       if (this.destroyed) return;
       const errComp = new ErrorState({
@@ -60,15 +63,42 @@ export class DashboardView {
     this.chartCards = [];
   }
 
-  renderDashboard() {
+  findVehicleBySearch(query, vehicles) {
+    const q = String(query || '').trim().toLowerCase();
+    if (!q) return null;
+    return (
+      vehicles.find((v) => String(v.alias || '').toLowerCase() === q) ||
+      vehicles.find((v) => String(v.plate || '').toLowerCase() === q) ||
+      vehicles.find((v) =>
+        `${v.alias || ''} ${v.plate || ''} ${v.brand || ''} ${v.model || ''}`.toLowerCase().includes(q)
+      ) ||
+      null
+    );
+  }
+
+  resolveEffectiveRange() {
+    const startVal = (this.filters.customStart || '').trim();
+    const endVal = (this.filters.customEnd || '').trim();
+
+    if (this.filters.periodType === 'custom' || startVal || endVal) {
+      return {
+        start: startVal ? (startVal.length === 10 ? `${startVal}T00:00` : startVal) : '0000-01-01T00:00',
+        end: endVal ? (endVal.length === 10 ? `${endVal}T23:59` : endVal) : '9999-12-31T23:59'
+      };
+    }
+
+    return getPeriodRange(this.filters.periodType, startVal, endVal);
+  }
+
+  renderView() {
     this.destroyCharts();
     this.subComponent?.destroy();
 
-    const { vehicles, services, parts, fuelLogs } = this.data;
+    const { vehicles } = this.data;
 
     if (vehicles.length === 0) {
       const empty = new EmptyState({
-        title: 'Bienvenido al Control de Mantenimiento Vehicular',
+        title: 'Bienvenido a UB CARS',
         description: 'Aún no has registrado ningún vehículo. Agrega el primero para ver gastos, rendimiento y gráficos.',
         actionLabel: 'Agregar vehículo',
         actionHref: '#vehicles'
@@ -76,21 +106,11 @@ export class DashboardView {
       this.subComponent = empty;
       clearNode(this.container);
       this.container.append(
-        el('h1', { className: 'view-title', style: { marginBottom: '1rem' }, textContent: 'Resumen' }),
+        el('div', { className: 'view-header' }, [el('h1', { className: 'view-title', textContent: 'Resumen' })]),
         empty.render()
       );
       return;
     }
-
-    const period = getPeriodRange(this.filters.periodType, this.filters.customStart, this.filters.customEnd);
-    const summary = computeDashboardSummary({
-      vehicles,
-      services,
-      parts,
-      fuelLogs,
-      period,
-      vehicleId: this.filters.vehicleId
-    });
 
     const pSel = el('select', { id: 'dash-period', className: 'select' }, [
       el('option', { value: 'month', selected: this.filters.periodType === 'month', textContent: 'Mes en curso' }),
@@ -100,9 +120,13 @@ export class DashboardView {
     ]);
 
     const vSel = el('select', { id: 'dash-vehicle', className: 'select' }, [
-      el('option', { value: 'all', selected: this.filters.vehicleId === 'all', textContent: 'Todos los vehículos' }),
+      el('option', { value: 'all', selected: String(this.filters.vehicleId) === 'all', textContent: 'Todos los vehículos' }),
       ...vehicles.map((v) =>
-        el('option', { value: v.id, selected: String(v.id) === String(this.filters.vehicleId), textContent: v.alias })
+        el('option', {
+          value: String(v.id),
+          selected: String(v.id) === String(this.filters.vehicleId),
+          textContent: v.plate ? `${v.alias} (${v.plate})` : v.alias
+        })
       )
     ]);
 
@@ -110,19 +134,26 @@ export class DashboardView {
       id: 'dash-start',
       type: 'date',
       className: 'input',
-      value: this.filters.customStart || '',
-      disabled: this.filters.periodType !== 'custom'
+      value: this.filters.customStart || ''
     });
 
     const eInp = el('input', {
       id: 'dash-end',
       type: 'date',
       className: 'input',
-      value: this.filters.customEnd || '',
-      disabled: this.filters.periodType !== 'custom'
+      value: this.filters.customEnd || ''
     });
 
-    const commit = () => {
+    const searchInp = el('input', {
+      id: 'dash-search',
+      type: 'text',
+      className: 'input',
+      value: this.searchText,
+      placeholder: 'Buscar vehículo por alias, placa o modelo...',
+      autocomplete: 'off'
+    });
+
+    const saveAndUpdate = () => {
       this.filters = {
         periodType: pSel.value,
         vehicleId: vSel.value,
@@ -130,26 +161,132 @@ export class DashboardView {
         customEnd: eInp.value
       };
       Repository.saveDashboardFilters(this.filters);
-      this.renderDashboard();
+      this.renderSections();
     };
 
     pSel.addEventListener('change', () => {
-      sInp.disabled = pSel.value !== 'custom';
-      eInp.disabled = pSel.value !== 'custom';
-      if (pSel.value !== 'custom') commit();
+      if (pSel.value !== 'custom') {
+        sInp.value = '';
+        eInp.value = '';
+      }
+      saveAndUpdate();
     });
-    vSel.addEventListener('change', commit);
-    sInp.addEventListener('change', commit);
-    eInp.addEventListener('change', commit);
+
+    const handleDateChange = () => {
+      if (sInp.value || eInp.value) {
+        pSel.value = 'custom';
+      }
+      saveAndUpdate();
+    };
+
+    sInp.addEventListener('change', handleDateChange);
+    eInp.addEventListener('change', handleDateChange);
+
+    vSel.addEventListener('change', () => {
+      this.searchText = '';
+      searchInp.value = '';
+      saveAndUpdate();
+    });
+
+    searchInp.addEventListener('input', () => {
+      this.searchText = searchInp.value;
+      const trimmed = this.searchText.trim();
+      if (!trimmed) {
+        this.filters.vehicleId = 'all';
+        vSel.value = 'all';
+        Repository.saveDashboardFilters(this.filters);
+        this.renderSections();
+        return;
+      }
+
+      const match = this.findVehicleBySearch(trimmed, vehicles);
+      if (match) {
+        this.filters.vehicleId = String(match.id);
+        vSel.value = String(match.id);
+        Repository.saveDashboardFilters(this.filters);
+      }
+      this.renderSections();
+    });
 
     const filterCard = el('section', { className: 'card', style: { marginBottom: '1.15rem' }, 'aria-label': 'Filtros del resumen' }, [
       el('div', { className: 'form-grid' }, [
         el('div', { className: 'form-field' }, [el('label', { for: 'dash-period', textContent: 'Período' }), pSel]),
         el('div', { className: 'form-field' }, [el('label', { for: 'dash-vehicle', textContent: 'Vehículo' }), vSel]),
         el('div', { className: 'form-field' }, [el('label', { for: 'dash-start', textContent: 'Desde' }), sInp]),
-        el('div', { className: 'form-field' }, [el('label', { for: 'dash-end', textContent: 'Hasta' }), eInp])
+        el('div', { className: 'form-field' }, [el('label', { for: 'dash-end', textContent: 'Hasta' }), eInp]),
+        el('div', { className: 'form-field' }, [el('label', { for: 'dash-search', textContent: 'Buscador' }), searchInp])
       ])
     ]);
+
+    this.bodySlot = el('div', {});
+    clearNode(this.container);
+    this.container.append(
+      el('div', { className: 'view-header' }, [el('h1', { className: 'view-title', textContent: 'Resumen' })]),
+      filterCard,
+      this.bodySlot
+    );
+
+    this.renderSections();
+  }
+
+  renderSections() {
+    this.destroyCharts();
+    this.subComponent?.destroy();
+    if (!this.bodySlot) return;
+    clearNode(this.bodySlot);
+
+    const { vehicles, services, parts, fuelLogs } = this.data;
+    const trimmedQuery = this.searchText.trim();
+    let effectiveVehicleId = this.filters.vehicleId;
+
+    if (trimmedQuery) {
+      const matched = this.findVehicleBySearch(trimmedQuery, vehicles);
+      if (!matched) {
+        const empty = new EmptyState({
+          title: 'Vehículo no encontrado',
+          description: `No se encontró ningún vehículo registrado con "${trimmedQuery}".`,
+          actionLabel: 'Mostrar todos',
+          onAction: () => {
+            this.searchText = '';
+            this.filters.vehicleId = 'all';
+            Repository.saveDashboardFilters(this.filters);
+            this.renderView();
+          }
+        });
+        this.subComponent = empty;
+        this.bodySlot.appendChild(empty.render());
+        return;
+      }
+      effectiveVehicleId = String(matched.id);
+    }
+
+    const selectedVehicle =
+      effectiveVehicleId !== 'all'
+        ? vehicles.find((v) => String(v.id) === String(effectiveVehicleId)) || null
+        : null;
+
+    const period = this.resolveEffectiveRange();
+    const summary = computeDashboardSummary({
+      vehicles,
+      services,
+      parts,
+      fuelLogs,
+      period,
+      vehicleId: effectiveVehicleId
+    });
+
+    const nodes = [];
+
+    if (selectedVehicle) {
+      nodes.push(
+        el('section', { className: 'card', style: { marginBottom: '1.15rem' } }, [
+          el('h2', { style: { margin: '0 0 0.4rem', fontSize: '1.1rem' }, textContent: `Vehículo seleccionado: ${selectedVehicle.alias}` }),
+          el('p', { style: { margin: '0', color: 'var(--text-secondary)', fontSize: '0.9rem' } }, [
+            `${selectedVehicle.brand} ${selectedVehicle.model} (${selectedVehicle.year}) · Placa: ${selectedVehicle.plate || '—'} · Odómetro: ${formatDistance(selectedVehicle.odometer, this.prefs.distanceUnit, this.prefs.dateFormat)} · Combustible: ${selectedVehicle.fuelType}`
+          ])
+        ])
+      );
+    }
 
     const makeKpi = (label, value, sub) =>
       el('div', { className: 'card' }, [
@@ -185,6 +322,8 @@ export class DashboardView {
       )
     ]);
 
+    nodes.push(kpis);
+
     const rateLabel = this.prefs.distanceUnit === 'mi' ? 'L/mi' : 'L/km';
     this.chartCards = [
       new ChartCard({ id: 'G-01', title: 'Gasto mensual por tipo', subtitle: 'Mantenimiento, reparación y combustible', emptyMessage: 'Sin gastos en el período.' }),
@@ -194,7 +333,7 @@ export class DashboardView {
       new ChartCard({ id: 'G-05', title: 'Comparativa entre vehículos', subtitle: 'Gasto total y cantidad de servicios', emptyMessage: 'Sin datos por vehículo en el período.' })
     ];
 
-    const chartsGrid = el('section', { className: 'grid-charts' }, this.chartCards.map((c) => c.render()));
+    nodes.push(el('section', { className: 'grid-charts' }, this.chartCards.map((c) => c.render())));
 
     const vMap = new Map(vehicles.map((v) => [Number(v.id), v]));
     const recentSection = el('section', { className: 'card' }, [
@@ -229,27 +368,22 @@ export class DashboardView {
       recentSection.appendChild(el('div', { className: 'table-wrap' }, [el('table', { className: 'data-table' }, [thead, tbody])]));
     }
 
-    clearNode(this.container);
-    this.container.append(
-      el('div', { className: 'view-header' }, [el('h1', { className: 'view-title', textContent: 'Resumen' })]),
-      filterCard,
-      kpis,
-      chartsGrid,
-      recentSection
-    );
-
-    this.mountCharts(summary, period);
+    nodes.push(recentSection);
+    this.bodySlot.append(...nodes);
+    this.mountCharts(summary, period, effectiveVehicleId);
   }
 
-  mountCharts(summary, period) {
-    const { vehicles, services, parts, fuelLogs } = this.data;
+  mountCharts(summary, period, vehicleId) {
+    const { services, parts, fuelLogs } = this.data;
     const partsMap = new Map(parts.map((p) => [Number(p.id), p]));
-    const matchesVeh = (x) => this.filters.vehicleId === 'all' || Number(x.vehicleId) === Number(this.filters.vehicleId);
+    const matchesVeh = (x) => vehicleId === 'all' || Number(x.vehicleId) === Number(vehicleId);
     const inPeriod = (x) => x.date >= period.start && x.date <= period.end;
 
     const months = [];
-    const startDate = new Date(period.start.slice(0, 10) + 'T00:00');
-    const endDate = new Date(period.end.slice(0, 10) + 'T00:00');
+    const rawStart = period.start.slice(0, 10);
+    const rawEnd = period.end.slice(0, 10);
+    const startDate = new Date((rawStart === '0000-01-01' ? '2020-01-01' : rawStart) + 'T00:00');
+    const endDate = new Date((rawEnd === '9999-12-31' ? new Date().toISOString().slice(0, 10) : rawEnd) + 'T00:00');
     const cursor = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
     while (cursor <= endDate) {
       months.push(`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`);
