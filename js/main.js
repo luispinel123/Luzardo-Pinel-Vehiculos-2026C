@@ -57,6 +57,7 @@ function updateActiveNav(routeName) {
     'part-detail': 'parts'
   };
   const target = navGroupMap[routeName] || routeName;
+  document.body.setAttribute('data-route', target || 'dashboard');
   document.querySelectorAll('.nav-link').forEach((link) => {
     link.classList.toggle('is-active', link.dataset.route === target);
   });
@@ -99,6 +100,7 @@ configureDbEvents({
   onVersionChange: () => toast.show('La base de datos cambió en otra pestaña. Recarga esta página para continuar.', 'warning', 8000)
 });
 
+document.body.setAttribute('data-route', 'dashboard');
 applyThemeFromPreferences();
 setupMobileNav();
 installPrompt.init();
