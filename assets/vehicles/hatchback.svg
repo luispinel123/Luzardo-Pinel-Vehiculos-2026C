@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 140" role="img" aria-label="Vehículo tipo Hatchback">
+  <rect width="320" height="140" fill="#e8f3ee" />
+  <path d="M55 94 L72 56 L186 54 L232 76 L264 82 L264 96 L52 96 Z" fill="#1b7a43" />
+  <path d="M82 60 L132 59 L132 75 L70 75 Z" fill="#d1fae5" />
+  <path d="M142 59 L180 58 L210 75 L142 75 Z" fill="#d1fae5" />
+  <circle cx="94" cy="98" r="18" fill="#1e293b" /><circle cx="94" cy="98" r="8" fill="#cbd5e1" />
+  <circle cx="222" cy="98" r="18" fill="#1e293b" /><circle cx="222" cy="98" r="8" fill="#cbd5e1" />
+  <text x="16" y="24" font-family="sans-serif" font-size="13" font-weight="700" fill="#1b7a43">HATCHBACK</text>
+</svg>

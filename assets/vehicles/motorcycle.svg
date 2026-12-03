@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 140" role="img" aria-label="Vehículo tipo Motocicleta">
+  <rect width="320" height="140" fill="#f3e8ff" />
+  <path d="M98 96 L132 64 L184 64 L216 96" stroke="#6b21a8" stroke-width="10" fill="none" stroke-linecap="round" />
+  <path d="M126 56 L174 56 L190 68 L118 68 Z" fill="#7e22ce" />
+  <circle cx="96" cy="98" r="22" fill="#1e293b" /><circle cx="96" cy="98" r="10" fill="#cbd5e1" />
+  <circle cx="222" cy="98" r="22" fill="#1e293b" /><circle cx="222" cy="98" r="10" fill="#cbd5e1" />
+  <text x="16" y="24" font-family="sans-serif" font-size="13" font-weight="700" fill="#6b21a8">MOTOCICLETA</text>
+</svg>

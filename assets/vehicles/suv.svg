@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 140" role="img" aria-label="Vehículo tipo SUV">
+  <rect width="320" height="140" fill="#eef0fa" />
+  <path d="M46 92 L62 46 L204 46 L236 70 L274 75 L276 94 L44 94 Z" fill="#3730a3" />
+  <path d="M70 52 L126 52 L126 70 L62 70 Z" fill="#e0e7ff" />
+  <path d="M136 52 L198 52 L218 70 L136 70 Z" fill="#e0e7ff" />
+  <circle cx="92" cy="98" r="20" fill="#1e293b" /><circle cx="92" cy="98" r="9" fill="#cbd5e1" />
+  <circle cx="232" cy="98" r="20" fill="#1e293b" /><circle cx="232" cy="98" r="9" fill="#cbd5e1" />
+  <text x="16" y="24" font-family="sans-serif" font-size="13" font-weight="700" fill="#3730a3">SUV</text>
+</svg>

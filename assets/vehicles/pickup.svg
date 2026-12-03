@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 140" role="img" aria-label="Vehículo tipo Camioneta">
+  <rect width="320" height="140" fill="#fef5e7" />
+  <path d="M42 92 L42 66 L124 66 L142 46 L216 46 L242 70 L280 74 L280 94 L40 94 Z" fill="#b45309" />
+  <path d="M148 52 L208 52 L226 69 L142 69 Z" fill="#fef3c7" />
+  <circle cx="88" cy="98" r="20" fill="#1e293b" /><circle cx="88" cy="98" r="9" fill="#cbd5e1" />
+  <circle cx="236" cy="98" r="20" fill="#1e293b" /><circle cx="236" cy="98" r="9" fill="#cbd5e1" />
+  <text x="16" y="24" font-family="sans-serif" font-size="13" font-weight="700" fill="#b45309">CAMIONETA</text>
+</svg>
