@@ -123,6 +123,41 @@ export function getPeriodRange(periodType, customStart = '', customEnd = '', ref
   };
 }
 
+function getVehicleDistanceForPeriod(vehicle, services, fuelLogs, period) {
+  const vid = Number(vehicle.id);
+  const readings = [];
+
+  for (const s of services) {
+    if (Number(s.vehicleId) === vid && s.status === 'completed') {
+      readings.push({ date: s.date, odo: Number(s.odometer || 0) });
+    }
+  }
+  for (const f of fuelLogs) {
+    if (Number(f.vehicleId) === vid) {
+      readings.push({ date: f.date, odo: Number(f.odometer || 0) });
+    }
+  }
+
+  readings.sort((a, b) => a.date.localeCompare(b.date));
+
+  const priorReadings = readings.filter((r) => r.date < period.start);
+  const periodReadings = readings.filter((r) => r.date >= period.start && r.date <= period.end);
+
+  if (priorReadings.length > 0 && periodReadings.length > 0) {
+    const startOdo = priorReadings[priorReadings.length - 1].odo;
+    const endOdo = periodReadings[periodReadings.length - 1].odo;
+    if (endOdo > startOdo) return endOdo - startOdo;
+  }
+
+  if (periodReadings.length >= 2) {
+    const odos = periodReadings.map((r) => r.odo);
+    const diff = Math.max(...odos) - Math.min(...odos);
+    if (diff > 0) return diff;
+  }
+
+  return Number(vehicle.odometer || 0);
+}
+
 export function computeDashboardSummary({ vehicles, services, parts, fuelLogs, period, vehicleId = 'all' }) {
   const partsMap = new Map(parts.map((p) => [Number(p.id), p]));
   const associatedMap = getAssociatedPartServiceMap(services);
@@ -156,24 +191,15 @@ export function computeDashboardSummary({ vehicles, services, parts, fuelLogs, p
       .reduce((acc, p) => acc + Number(p.totalCost || 0), 0)
   );
 
-  const readings = [];
-  for (const s of services) {
-    if (matchesVeh(s) && s.status === 'completed') readings.push({ date: s.date, odo: Number(s.odometer || 0) });
-  }
-  for (const f of fuelLogs) {
-    if (matchesVeh(f)) readings.push({ date: f.date, odo: Number(f.odometer || 0) });
-  }
-  readings.sort((a, b) => a.date.localeCompare(b.date));
+  const targetVehicles =
+    vehicleId === 'all'
+      ? vehicles
+      : vehicles.filter((v) => Number(v.id) === Number(vehicleId));
 
-  const priorReadings = readings.filter((r) => r.date < period.start);
-  const periodReadings = readings.filter((r) => r.date >= period.start && r.date <= period.end);
-
-  let kmTraveled = null;
-  if (priorReadings.length > 0 && periodReadings.length > 0) {
-    const startOdo = priorReadings[priorReadings.length - 1].odo;
-    const endOdo = periodReadings[periodReadings.length - 1].odo;
-    if (endOdo >= startOdo) kmTraveled = endOdo - startOdo;
-  }
+  const kmTraveled = targetVehicles.reduce(
+    (sum, v) => sum + getVehicleDistanceForPeriod(v, services, fuelLogs, period),
+    0
+  );
 
   const costPerKm = kmTraveled && kmTraveled > 0 ? totalSpend / kmTraveled : null;
 
