@@ -8,6 +8,14 @@
   box-shadow: var(--shadow-sm);
 }
 
+.filter-box-heading {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.01em;
+}
+
 .kpi-label {
   font-size: 0.82rem;
   color: var(--text-secondary);
@@ -193,7 +201,7 @@
   overflow-y: auto;
   background: var(--bg-surface-strong);
   backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: blur(6px);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   padding: 1.25rem;
@@ -263,16 +271,31 @@
   }
 }
 
+
 .brand {
-  gap: 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
 }
 
 .brand-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.25rem;
-  line-height: 1;
+  display: none;
+}
+
+.brand::before {
+  content: "";
+  display: inline-block;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  background-color: #0b0f17; /* Integra el fondo negro de la imagen */
+  background-image: url("./images/logo-ub-cars.jpg");
+  background-size: 118%; /* Amplía ligeramente el coche para que ocupe mejor el recuadro */
+  background-position: center center;
+  background-repeat: no-repeat;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
 .brand-title {
@@ -287,6 +310,12 @@
 }
 
 @media (max-width: 768px) {
+  .brand::before {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+  }
+
   .brand-title {
     font-size: 1.05rem;
     letter-spacing: 0.06em;
