@@ -63,10 +63,15 @@ export class DashboardView {
     this.chartCards = [];
   }
 
+  formatVehicleOptionLabel(v) {
+    return v.plate ? `${v.alias} (${v.plate})` : v.alias;
+  }
+
   findVehicleBySearch(query, vehicles) {
     const q = String(query || '').trim().toLowerCase();
     if (!q) return null;
     return (
+      vehicles.find((v) => this.formatVehicleOptionLabel(v).toLowerCase() === q) ||
       vehicles.find((v) => String(v.alias || '').toLowerCase() === q) ||
       vehicles.find((v) => String(v.plate || '').toLowerCase() === q) ||
       vehicles.find((v) =>
@@ -125,7 +130,7 @@ export class DashboardView {
         el('option', {
           value: String(v.id),
           selected: String(v.id) === String(this.filters.vehicleId),
-          textContent: v.plate ? `${v.alias} (${v.plate})` : v.alias
+          textContent: this.formatVehicleOptionLabel(v)
         })
       )
     ]);
@@ -144,13 +149,26 @@ export class DashboardView {
       value: this.filters.customEnd || ''
     });
 
+    const vehDatalist = el(
+      'datalist',
+      { id: 'dash-vehicle-suggestions' },
+      vehicles.map((v) => el('option', { value: this.formatVehicleOptionLabel(v) }))
+    );
+
     const searchInp = el('input', {
       id: 'dash-search',
       type: 'text',
       className: 'input',
+      list: 'dash-vehicle-suggestions',
       value: this.searchText,
       placeholder: 'Buscar vehículo por alias, placa o modelo...',
       autocomplete: 'off'
+    });
+
+    const clearFiltersBtn = el('button', {
+      type: 'button',
+      className: 'btn btn-sm',
+      textContent: 'Limpiar filtros'
     });
 
     const saveAndUpdate = () => {
@@ -183,8 +201,14 @@ export class DashboardView {
     eInp.addEventListener('change', handleDateChange);
 
     vSel.addEventListener('change', () => {
-      this.searchText = '';
-      searchInp.value = '';
+      if (vSel.value === 'all') {
+        this.searchText = '';
+        searchInp.value = '';
+      } else {
+        const chosen = vehicles.find((v) => String(v.id) === String(vSel.value));
+        this.searchText = chosen ? this.formatVehicleOptionLabel(chosen) : '';
+        searchInp.value = this.searchText;
+      }
       saveAndUpdate();
     });
 
@@ -208,14 +232,29 @@ export class DashboardView {
       this.renderSections();
     });
 
+    clearFiltersBtn.addEventListener('click', () => {
+      this.searchText = '';
+      searchInp.value = '';
+      pSel.value = 'month';
+      vSel.value = 'all';
+      sInp.value = '';
+      eInp.value = '';
+      saveAndUpdate();
+    });
+
     const filterCard = el('section', { className: 'card', style: { marginBottom: '1.15rem' }, 'aria-label': 'Filtros del resumen' }, [
       el('div', { className: 'form-grid' }, [
         el('div', { className: 'form-field' }, [el('label', { for: 'dash-period', textContent: 'Período' }), pSel]),
         el('div', { className: 'form-field' }, [el('label', { for: 'dash-vehicle', textContent: 'Vehículo' }), vSel]),
         el('div', { className: 'form-field' }, [el('label', { for: 'dash-start', textContent: 'Desde' }), sInp]),
         el('div', { className: 'form-field' }, [el('label', { for: 'dash-end', textContent: 'Hasta' }), eInp]),
-        el('div', { className: 'form-field' }, [el('label', { for: 'dash-search', textContent: 'Buscador' }), searchInp])
-      ])
+        el('div', { className: 'form-field' }, [
+          el('label', { for: 'dash-search', textContent: 'Buscador' }),
+          searchInp,
+          vehDatalist
+        ])
+      ]),
+      el('div', { className: 'view-actions', style: { justifyContent: 'flex-end', marginTop: '0.75rem' } }, [clearFiltersBtn])
     ]);
 
     this.bodySlot = el('div', {});
